@@ -1,0 +1,5 @@
+__pycache__/
+.venv/
+*.pyc
+.pytest_cache/
+pakistan_used_cars_clean.csv
