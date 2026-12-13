@@ -15,3 +15,4 @@
    uvicorn main:app --reload
    ```
 5. Open `http://127.0.0.1:8000` in your browser.
+https://car-price-estimator-kappa.vercel.app/
