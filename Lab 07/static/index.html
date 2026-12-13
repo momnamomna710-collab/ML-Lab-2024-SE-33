@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CarValuate · Lab 07 Price Predictor</title>
+  <style>
+    :root {
+      --bg-canvas: #eef6ff;
+      --bg-card: #ffffff;
+      --bg-subtle: #f4f9ff;
+      --border-soft: #cfe5fc;
+      --border-focus: #0284c7;
+      --text-main: #0c2d48;
+      --text-muted: #4b6b88;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-soft: #dff1ff;
+      --shadow: 0 10px 28px rgba(2, 132, 199, 0.08);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, #e6f2ff 0%, var(--bg-canvas) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 28px 18px 48px;
+      line-height: 1.5;
+    }
+
+    .container { max-width: 1040px; margin: 0 auto; }
+
+    .topbar {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .brand-tag {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    h1 { font-size: 24px; font-weight: 700; color: var(--text-main); }
+    .subtitle { color: var(--text-muted); font-size: 14px; }
+
+    .metrics-strip { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .metric-pill {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 8px 14px;
+      text-align: center;
+    }
+
+    .metric-pill span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .metric-pill strong { font-size: 15px; color: var(--accent-hover); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 22px;
+    }
+
+    @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: var(--text-main);
+    }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+
+    .preset-btn {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      color: var(--accent-hover);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+
+    .form-group { margin-bottom: 18px; }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 7px;
+    }
+
+    label { font-size: 14px; font-weight: 600; color: var(--text-main); }
+
+    .value-badge {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-hover);
+      background: var(--accent-soft);
+      padding: 2px 9px;
+      border-radius: 6px;
+    }
+
+    select, input[type="number"] {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    select:focus, input[type="number"]:focus {
+      border-color: var(--border-focus);
+      background: #ffffff;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      margin-top: 8px;
+      cursor: pointer;
+    }
+
+    .fuel-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .fuel-option { position: relative; }
+    .fuel-option input { position: absolute; opacity: 0; pointer-events: none; }
+
+    .fuel-label {
+      display: block;
+      text-align: center;
+      padding: 10px;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .fuel-option input:checked + .fuel-label {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-hover);
+    }
+
+    .submit-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 11px;
+      padding: 13px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+
+    .submit-btn:hover { background: var(--accent-hover); }
+    .submit-btn:active { transform: scale(0.99); }
+
+    .result-box {
+      background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%);
+      border: 1px solid #bae6fd;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .result-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--accent-hover);
+    }
+
+    .price-lakh {
+      font-size: 34px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin: 4px 0 2px;
+    }
+
+    .price-pkr { font-size: 15px; font-weight: 600; color: var(--text-muted); }
+
+    .meta-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+    .chip {
+      background: #ffffff;
+      border: 1px solid #bae6fd;
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .error-msg {
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      color: #be123c;
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      max-height: 250px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .history-item small { display: block; color: var(--text-muted); font-size: 11px; }
+    .history-item strong { color: var(--accent-hover); font-size: 14px; }
+
+    .empty-state {
+      color: var(--text-muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 18px 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <div class="brand-tag">CS-3105 · LAB 07 DEPLOYMENT</div>
+        <h1>Used Car Price Estimator</h1>
+        <p class="subtitle">Powered by FastAPI &amp; Lab 06 Multiple Linear Regression</p>
+      </div>
+      <div class="metrics-strip">
+        <div class="metric-pill"><span>Test R²</span><strong id="m-r2">--</strong></div>
+        <div class="metric-pill"><span>Test MAE</span><strong id="m-mae">--</strong></div>
+        <div class="metric-pill"><span>Test RMSE</span><strong id="m-rmse">--</strong></div>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="card">
+        <h2 class="card-title">Vehicle Specifications</h2>
+
+        <div class="presets">
+          <button type="button" class="preset-btn" onclick="applyPreset('Corolla GLI', 8, 85000, 'Petrol')">Corolla GLI · 8y · 85k km</button>
+          <button type="button" class="preset-btn" onclick="applyPreset('Civic', 6, 62000, 'Petrol')">Civic · 6y · 62k km</button>
+          <button type="button" class="preset-btn" onclick="applyPreset('Cultus VXR', 10, 115000, 'Petrol')">Cultus VXR · 10y · 115k km</button>
+          <button type="button" class="preset-btn" onclick="applyPreset('Mehran VXR', 12, 95000, 'CNG')">Mehran VXR · 12y · CNG</button>
+        </div>
+
+        <form id="predict-form">
+          <div class="form-group">
+            <div class="label-row">
+              <label for="car_model">Car Model</label>
+              <span class="value-badge">Baseline: Alto</span>
+            </div>
+            <select id="car_model" name="car_model" required>
+              <option value="Corolla GLI" selected>Corolla GLI</option>
+              <option value="Civic">Civic</option>
+              <option value="City IVTEC">City IVTEC</option>
+              <option value="Cultus VXR">Cultus VXR</option>
+              <option value="Alto">Alto</option>
+              <option value="Mehran VXR">Mehran VXR</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label for="age_num">Car Age (Years)</label>
+              <span class="value-badge" id="age-badge">8 yrs</span>
+            </div>
+            <input type="number" id="age_num" name="age" min="0" max="35" step="0.5" value="8" required />
+            <input type="range" id="age_range" min="0" max="25" step="0.5" value="8" />
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label for="km_num">KMs Driven</label>
+              <span class="value-badge" id="km-badge">85.0k KM</span>
+            </div>
+            <input type="number" id="km_num" name="kms_driven" min="0" max="500000" step="1000" value="85000" required />
+            <input type="range" id="km_range" min="1000" max="300000" step="1000" value="85000" />
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label>Fuel Type</label>
+              <span class="value-badge" id="fuel-badge">Petrol (CNG=0)</span>
+            </div>
+            <div class="fuel-group">
+              <div class="fuel-option">
+                <input type="radio" id="fuel_petrol" name="fuel" value="Petrol" checked />
+                <label class="fuel-label" for="fuel_petrol">Petrol</label>
+              </div>
+              <div class="fuel-option">
+                <input type="radio" id="fuel_cng" name="fuel" value="CNG" />
+                <label class="fuel-label" for="fuel_cng">CNG</label>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="submit-btn" id="submit-btn">Predict Car Price</button>
+          <div class="error-msg" id="error-box"></div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Prediction Output</h2>
+
+        <div class="result-box">
+          <div class="result-label">Estimated Market Value</div>
+          <div class="price-lakh" id="pred-lakh">-- Lakh</div>
+          <div class="price-pkr" id="pred-pkr">PKR --</div>
+          <div class="meta-chips">
+            <span class="chip" id="chip-model">Model: --</span>
+            <span class="chip" id="chip-km">KM_k: --</span>
+            <span class="chip" id="chip-cng">CNG Flag: --</span>
+          </div>
+        </div>
+
+        <h3 class="card-title" style="font-size: 15px; margin-bottom: 10px;">Recent Estimates</h3>
+        <div class="history-list" id="history-list">
+          <div class="empty-state">No predictions yet. Submit a car to test the API.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const ageNum = document.getElementById("age_num");
+    const ageRange = document.getElementById("age_range");
+    const ageBadge = document.getElementById("age-badge");
+    const kmNum = document.getElementById("km_num");
+    const kmRange = document.getElementById("km_range");
+    const kmBadge = document.getElementById("km-badge");
+    const fuelBadge = document.getElementById("fuel-badge");
+    const form = document.getElementById("predict-form");
+    const errorBox = document.getElementById("error-box");
+    const historyList = document.getElementById("history-list");
+    const submitBtn = document.getElementById("submit-btn");
+    const historyItems = [];
+
+    function syncAge(val) {
+      const num = Math.max(0, Math.min(35, parseFloat(val) || 0));
+      ageNum.value = num;
+      ageRange.value = Math.min(25, num);
+      ageBadge.textContent = `${num} yrs`;
+    }
+
+    function syncKm(val) {
+      const num = Math.max(0, Math.min(500000, parseFloat(val) || 0));
+      kmNum.value = num;
+      kmRange.value = Math.min(300000, num);
+      kmBadge.textContent = `${(num / 1000).toFixed(1)}k KM`;
+    }
+
+    function updateFuelBadge() {
+      const selected = document.querySelector('input[name="fuel"]:checked').value;
+      fuelBadge.textContent = selected === "CNG" ? "CNG (CNG=1)" : "Petrol (CNG=0)";
+    }
+
+    function applyPreset(modelName, ageVal, kmVal, fuelVal) {
+      document.getElementById("car_model").value = modelName;
+      syncAge(ageVal);
+      syncKm(kmVal);
+      document.querySelector(`input[name="fuel"][value="${fuelVal}"]`).checked = true;
+      updateFuelBadge();
+      runPrediction();
+    }
+
+    ageNum.addEventListener("input", (e) => syncAge(e.target.value));
+    ageRange.addEventListener("input", (e) => syncAge(e.target.value));
+    kmNum.addEventListener("input", (e) => syncKm(e.target.value));
+    kmRange.addEventListener("input", (e) => syncKm(e.target.value));
+    document.querySelectorAll('input[name="fuel"]').forEach((r) => {
+      r.addEventListener("change", updateFuelBadge);
+    });
+
+    function renderHistory() {
+      if (historyItems.length === 0) {
+        historyList.innerHTML = '<div class="empty-state">No predictions yet. Submit a car to test the API.</div>';
+        return;
+      }
+      historyList.innerHTML = historyItems
+        .map(
+          (item) => `
+          <div class="history-item">
+            <div>
+              <strong>${item.model}</strong>
+              <small>${item.age} yrs · ${(item.km / 1000).toFixed(0)}k km · ${item.fuel}</small>
+            </div>
+            <strong>${item.lakh.toFixed(2)} Lakh</strong>
+          </div>`
+        )
+        .join("");
+    }
+
+    async function loadModelInfo() {
+      try {
+        const res = await fetch("/model-info");
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.metrics) {
+          document.getElementById("m-r2").textContent = data.metrics.test_r2;
+          document.getElementById("m-mae").textContent = `${data.metrics.test_mae_lakh}L`;
+          document.getElementById("m-rmse").textContent = `${data.metrics.test_rmse_lakh}L`;
+        }
+      } catch (_) {}
+    }
+
+    async function runPrediction() {
+      errorBox.style.display = "none";
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Predicting...";
+
+      const payload = {
+        car_model: document.getElementById("car_model").value,
+        age: parseFloat(ageNum.value),
+        kms_driven: parseFloat(kmNum.value),
+        fuel: document.querySelector('input[name="fuel"]:checked').value,
+      };
+
+      try {
+        const res = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Prediction request failed.");
+
+        document.getElementById("pred-lakh").textContent = `${data.predicted_price_lakh.toFixed(2)} Lakh`;
+        document.getElementById("pred-pkr").textContent = `Approx. PKR ${data.estimated_price_pkr.toLocaleString()}`;
+        document.getElementById("chip-model").textContent = `Model: ${payload.car_model}`;
+        document.getElementById("chip-km").textContent = `KM_k: ${data.km_k}`;
+        document.getElementById("chip-cng").textContent = `CNG Flag: ${data.cng_flag}`;
+
+        historyItems.unshift({
+          model: payload.car_model,
+          age: payload.age,
+          km: payload.kms_driven,
+          fuel: payload.fuel,
+          lakh: data.predicted_price_lakh,
+        });
+        if (historyItems.length > 8) historyItems.pop();
+        renderHistory();
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.style.display = "block";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Predict Car Price";
+      }
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runPrediction();
+    });
+
+    loadModelInfo();
+    runPrediction();
+  </script>
+</body>
+</html>
